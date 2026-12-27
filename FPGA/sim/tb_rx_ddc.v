@@ -83,6 +83,7 @@ module tb_rx_ddc;
         .i2s_bck     (i2s_bck),
         .i2s_lrck    (i2s_lrck),
         .i2s_rx_sd   (i2s_rx_sd),
+        .i2s_tx_sd   (1'b0),
         .i2s_running (i2s_running)
     );
 

@@ -12,6 +12,10 @@
         <efx:design_file name="src/cic_decim.v" version="default" library="default"/>
         <efx:design_file name="src/rx_fir_decim4.v" version="default" library="default"/>
         <efx:design_file name="src/rx_ddc.v" version="default" library="default"/>
+        <efx:design_file name="src/tx_fir_interp4.v" version="default" library="default"/>
+        <efx:design_file name="src/cic_interp.v" version="default" library="default"/>
+        <efx:design_file name="src/cordic_upconv.v" version="default" library="default"/>
+        <efx:design_file name="src/tx_duc.v" version="default" library="default"/>
         <efx:design_file name="src/i2s_master.v" version="default" library="default"/>
         <efx:design_file name="src/spi_slave.v" version="default" library="default"/>
         <efx:design_file name="src/maximus_ddc_top.v" version="default" library="default"/>

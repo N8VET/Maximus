@@ -12,6 +12,7 @@ module spi_slave (
 
     input  wire        clk_ok,
     input  wire        ovr_event,
+    input  wire        tx_active,
     input  wire        i2s_running,
     output reg  [5:0]  control = 6'h01,
     output reg  [31:0] rx_freq = 32'h1D555555,
@@ -71,13 +72,13 @@ module spi_slave (
     reg        ovr_sticky = 1'b0;
     reg        adc_lost = 1'b0;
 
-    // Step 3: RX DDC and I2S running; TX and ADC SPI init not yet implemented.
-    wire [31:0] status = {26'd0, adc_lost, 1'b0, i2s_running, 1'b0, ovr_sticky, clk_ok};
+    // Full RX+TX build: STATUS[2] = tx_active, STATUS[3] = i2s_running.
+    wire [31:0] status = {26'd0, adc_lost, 1'b0, i2s_running, tx_active, ovr_sticky, clk_ok};
 
     reg [31:0] read_mux;
     always @(*) begin
         case (command[6:0])
-            A_VERSION:    read_mux = 32'h4D320001;
+            A_VERSION:    read_mux = 32'h4D320100;
             A_STATUS:     read_mux = status;
             A_CONTROL:    read_mux = {26'd0, control};
             A_RX_FREQ:    read_mux = rx_freq;
@@ -174,7 +175,7 @@ module spi_slave (
             else if (clear_ovr)
                 ovr_sticky <= 1'b0;
 
-            // Step 2 cannot send ADC serial commands. Report discarded writes.
+            // ADC serial commands not yet implemented; report discarded writes.
             if (adc_write)
                 adc_lost <= 1'b1;
             else if (clear_lost)

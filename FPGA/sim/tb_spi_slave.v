@@ -30,7 +30,7 @@ module tb_spi_slave;
         .clk(clk), .rst_n(rst_n),
         .spi_cs_n(cs_n), .spi_sck(sck), .spi_mosi(mosi),
         .spi_miso_out(miso_out), .spi_miso_oe(miso_oe),
-        .clk_ok(clk_ok), .ovr_event(ovr_event), .i2s_running(1'b0),
+        .clk_ok(clk_ok), .ovr_event(ovr_event), .tx_active(1'b0), .i2s_running(1'b0),
         .control(control), .rx_freq(rx_freq), .tx_freq(tx_freq),
         .tx_gain(tx_gain), .rx_shift(rx_shift), .activity(activity)
     );
@@ -125,7 +125,7 @@ module tb_spi_slave;
 
     task defaults;
         begin
-            rd_check(7'h00, 32'h4D320001);
+            rd_check(7'h00, 32'h4D320100);
             rd_check(7'h01, 32'h00000000);
             rd_check(7'h02, 32'h00000001);
             rd_check(7'h03, 32'h1D555555);
@@ -196,7 +196,7 @@ module tb_spi_slave;
 
         // Read-only and unmapped registers.
         wr(7'h00, 32'h0);
-        rd_check(7'h00, 32'h4D320001);
+        rd_check(7'h00, 32'h4D320100);
         wr(7'h09, 32'h1234);
         rd_check(7'h09, 32'h0);
         wr(7'h40, 32'hFFFFFFFF);
