@@ -1,0 +1,13 @@
+# Efinity build output
+outflow/
+work_pnr/
+work_syn/
+work_dbg/
+ooc/
+.lock
+# Simulation scratch
+sim/*.vvp
+sim/*.vcd
+sim/adc_in.txt
+sim/iq_out.txt
+__pycache__/
