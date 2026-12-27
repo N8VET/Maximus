@@ -30,7 +30,7 @@ module tb_spi_slave;
         .clk(clk), .rst_n(rst_n),
         .spi_cs_n(cs_n), .spi_sck(sck), .spi_mosi(mosi),
         .spi_miso_out(miso_out), .spi_miso_oe(miso_oe),
-        .clk_ok(clk_ok), .ovr_event(ovr_event),
+        .clk_ok(clk_ok), .ovr_event(ovr_event), .i2s_running(1'b0),
         .control(control), .rx_freq(rx_freq), .tx_freq(tx_freq),
         .tx_gain(tx_gain), .rx_shift(rx_shift), .activity(activity)
     );

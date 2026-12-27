@@ -1,4 +1,4 @@
-// maximus_ddc_top.v - Maximus MKII DDC, Step 2 bring-up
+// maximus_ddc_top.v - Maximus MKII DDC, Step 3 RX DDC chain
 // Port names follow docs/pin_map.md.
 // The DAC remains asleep at two's-complement zero regardless of register writes.
 module maximus_ddc_top #(
@@ -32,7 +32,7 @@ module maximus_ddc_top #(
     input  wire        tx_en,
 
     output reg         led_heartbeat = 1'b0, // pin 99
-    output reg         led_tx = 1'b0         // pin 98, Step 2 status LED
+    output reg         led_tx = 1'b0         // pin 98, Step 2/3 status LED
 );
     // Power-on reset. Registers are initialized by FPGA configuration.
     reg [10:0] reset_count = 11'd0;
@@ -123,28 +123,32 @@ module maximus_ddc_top #(
         end
     end
 
-    wire spi_activity;
+    // SPI register bank
     wire [5:0]  control;
-    wire [31:0] rx_freq, tx_freq;
+    wire [31:0] rx_freq;
+    wire [31:0] tx_freq;
     wire [15:0] tx_gain;
     wire [4:0]  rx_shift;
+    wire        spi_activity;
+    wire        i2s_running;
 
     spi_slave u_spi (
-        .clk(clk_fpga),
-        .rst_n(rst_n),
-        .spi_cs_n(spi_cs_n),
-        .spi_sck(spi_sck),
-        .spi_mosi(spi_mosi),
-        .spi_miso_out(spi_miso_out),
-        .spi_miso_oe(spi_miso_oe),
-        .clk_ok(clk_ok),
-        .ovr_event(ovr_event),
-        .control(control),
-        .rx_freq(rx_freq),
-        .tx_freq(tx_freq),
-        .tx_gain(tx_gain),
-        .rx_shift(rx_shift),
-        .activity(spi_activity)
+        .clk          (clk_fpga),
+        .rst_n        (rst_n),
+        .spi_cs_n     (spi_cs_n),
+        .spi_sck      (spi_sck),
+        .spi_mosi     (spi_mosi),
+        .spi_miso_out (spi_miso_out),
+        .spi_miso_oe  (spi_miso_oe),
+        .clk_ok       (clk_ok),
+        .ovr_event    (ovr_event),
+        .i2s_running  (i2s_running),
+        .control      (control),
+        .rx_freq      (rx_freq),
+        .tx_freq      (tx_freq),
+        .tx_gain      (tx_gain),
+        .rx_shift     (rx_shift),
+        .activity     (spi_activity)
     );
 
     // Synchronized hardware transmit request, reserved for the TX chain.
@@ -155,12 +159,58 @@ module maximus_ddc_top #(
         tx_en_sync <= tx_en_meta;
     end
 
-    // Safe Step 2 outputs. Register writes cannot enable transmission.
+    // ADC capture & Gray-coded dual-clock CDC FIFO (adc_clkout -> clk_fpga)
+    wire [14:0] adc_fifo_data;
+    wire        adc_fifo_valid;
+    wire signed [13:0] adc_sample_sys = adc_fifo_data[13:0];
+
+    adc_cdc_fifo #(
+        .DATA_W (15),
+        .ADDR_W (4)
+    ) u_adc_cdc (
+        .wr_clk   (adc_clkout),
+        .wr_data  ({adc_ovr, adc_data}),
+        .rd_clk   (clk_fpga),
+        .rst_n    (rst_n),
+        .clk_ok   (clk_ok),
+        .rd_data  (adc_fifo_data),
+        .rd_valid (adc_fifo_valid)
+    );
+
+    // Step 3 RX DDC chain: CORDIC -> CIC (/160) -> FIR (/4) -> RX_SHIFT & sat
+    wire               rx_iq_valid;
+    wire signed [15:0] rx_iq_i;
+    wire signed [15:0] rx_iq_q;
+
+    rx_ddc u_rx_ddc (
+        .clk       (clk_fpga),
+        .rst_n     (rst_n),
+        .adc_valid (adc_fifo_valid),
+        .adc_data  (adc_sample_sys),
+        .rx_freq   (rx_freq),
+        .rx_shift  (rx_shift),
+        .rx_enable (control[0]),
+        .out_valid (rx_iq_valid),
+        .out_i     (rx_iq_i),
+        .out_q     (rx_iq_q)
+    );
+
+    // Philips I2S master (6.144 MHz BCK, 96 kHz LRCK, Left=I, Right=Q)
+    i2s_master u_i2s (
+        .clk         (clk_fpga),
+        .rst_n       (rst_n),
+        .rx_valid    (rx_iq_valid),
+        .rx_i        (rx_iq_i),
+        .rx_q        (rx_iq_q),
+        .i2s_bck     (i2s_bck),
+        .i2s_lrck    (i2s_lrck),
+        .i2s_rx_sd   (i2s_rx_sd),
+        .i2s_running (i2s_running)
+    );
+
+    // Safe TX outputs until TX DUC step. Register writes cannot enable TX.
     assign dac_data  = 14'b00000000000000;
     assign dac_sleep = 1'b1;
-    assign i2s_lrck  = 1'b0;
-    assign i2s_bck   = 1'b0;
-    assign i2s_rx_sd = 1'b0;
 
     // ADC serial control remains idle until ADC initialization is added.
     assign adc_sen   = 1'b1;
@@ -190,7 +240,7 @@ module maximus_ddc_top #(
             else if (activity_count != 24'd0)
                 activity_count <= activity_count - 24'd1;
 
-            // Step 2 status: steady on when both clocks run; inverted for
+            // Step 2/3 status: steady on when both clocks run; inverted for
             // 100 ms after SPI activity. Later TX builds restore TX indication.
             led_tx <= clk_ok ^ (activity_count != 24'd0);
         end

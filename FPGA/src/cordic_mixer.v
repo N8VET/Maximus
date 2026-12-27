@@ -6,8 +6,9 @@
 //     FREQ_WORD = round(f_tune * 2^32 / 61.44e6)
 //
 // Pipelined CORDIC in rotation mode, one sample per clock.
-// Latency: STAGES + 2 clocks. CORDIC gain K ~= 1.6468 is left in the output
-// (it is absorbed later by the CIC/FIR gain settings).
+// Latency: STAGES + 1 clocks (21 clocks for STAGES = 20: 1 quadrant
+// pre-rotation + 20 CORDIC iterations). CORDIC gain K ~= 1.6468 is left in
+// the output (it is absorbed later by the CIC/FIR gain settings).
 
 module cordic_mixer #(
     parameter IN_W   = 14,  // ADC width (ADS4145)
@@ -15,18 +16,18 @@ module cordic_mixer #(
     parameter PH_W   = 32,  // phase accumulator width
     parameter STAGES = 20   // CORDIC iterations
 )(
-    input  wire                 clk,
-    input  wire                 rst,
-    input  wire [PH_W-1:0]      freq_word,
+    input  wire                   clk,
+    input  wire                   rst,
+    input  wire [PH_W-1:0]        freq_word,
     input  wire signed [IN_W-1:0] adc,
-    output wire signed [W-1:0]  i_out,
-    output wire signed [W-1:0]  q_out
+    output wire signed [W-1:0]    i_out,
+    output wire signed [W-1:0]    q_out
 );
 
     // ---------------- phase accumulator ----------------
-    reg [PH_W-1:0] phase;
+    reg [PH_W-1:0] phase = {PH_W{1'b0}};
     always @(posedge clk)
-        if (rst) phase <= 0;
+        if (rst) phase <= {PH_W{1'b0}};
         else     phase <= phase + freq_word;
 
     // ---------------- arctan table (units of 2^PH_W / 2pi) ----------------
@@ -62,15 +63,30 @@ module cordic_mixer #(
     reg signed [W-1:0]    y [0:STAGES];
     reg signed [PH_W-1:0] z [0:STAGES];
 
-    always @(posedge clk) begin
-        if (phi[PH_W-1] ^ phi[PH_W-2]) begin   // |phi| > pi/2
-            x[0] <= -adc_ext;
-            z[0] <= phi + {1'b1, {(PH_W-1){1'b0}}};  // phi + pi
-        end else begin
-            x[0] <= adc_ext;
-            z[0] <= phi;
+    integer init_s;
+    initial begin
+        for (init_s = 0; init_s <= STAGES; init_s = init_s + 1) begin
+            x[init_s] = {W{1'b0}};
+            y[init_s] = {W{1'b0}};
+            z[init_s] = {PH_W{1'b0}};
         end
-        y[0] <= 0;
+    end
+
+    always @(posedge clk) begin
+        if (rst) begin
+            x[0] <= {W{1'b0}};
+            y[0] <= {W{1'b0}};
+            z[0] <= {PH_W{1'b0}};
+        end else begin
+            if (phi[PH_W-1] ^ phi[PH_W-2]) begin   // |phi| > pi/2
+                x[0] <= -adc_ext;
+                z[0] <= phi + {1'b1, {(PH_W-1){1'b0}}};  // phi + pi
+            end else begin
+                x[0] <= adc_ext;
+                z[0] <= phi;
+            end
+            y[0] <= {W{1'b0}};
+        end
     end
 
     // ---------------- CORDIC iterations ----------------
@@ -79,7 +95,11 @@ module cordic_mixer #(
         for (s = 0; s < STAGES; s = s + 1) begin : stg
             wire [PH_W-1:0] a = atan_lut(s);
             always @(posedge clk) begin
-                if (!z[s][PH_W-1]) begin             // z >= 0: rotate CCW
+                if (rst) begin
+                    x[s+1] <= {W{1'b0}};
+                    y[s+1] <= {W{1'b0}};
+                    z[s+1] <= {PH_W{1'b0}};
+                end else if (!z[s][PH_W-1]) begin    // z >= 0: rotate CCW
                     x[s+1] <= x[s] - (y[s] >>> s);
                     y[s+1] <= y[s] + (x[s] >>> s);
                     z[s+1] <= z[s] - a;

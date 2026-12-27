@@ -7,6 +7,12 @@
     </efx:device_info>
     <efx:design_info def_veri_version="verilog_2k" def_vhdl_version="vhdl_2008" unified_flow="false" partition_interface_allowed_off_perimeter="true" msg_config_enabled="true">
         <efx:top_module name="maximus_ddc_top"/>
+        <efx:design_file name="src/adc_cdc_fifo.v" version="default" library="default"/>
+        <efx:design_file name="src/cordic_mixer.v" version="default" library="default"/>
+        <efx:design_file name="src/cic_decim.v" version="default" library="default"/>
+        <efx:design_file name="src/rx_fir_decim4.v" version="default" library="default"/>
+        <efx:design_file name="src/rx_ddc.v" version="default" library="default"/>
+        <efx:design_file name="src/i2s_master.v" version="default" library="default"/>
         <efx:design_file name="src/spi_slave.v" version="default" library="default"/>
         <efx:design_file name="src/maximus_ddc_top.v" version="default" library="default"/>
         <efx:top_vhdl_arch name=""/>

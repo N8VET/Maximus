@@ -12,6 +12,7 @@ module spi_slave (
 
     input  wire        clk_ok,
     input  wire        ovr_event,
+    input  wire        i2s_running,
     output reg  [5:0]  control = 6'h01,
     output reg  [31:0] rx_freq = 32'h1D555555,
     output reg  [31:0] tx_freq = 32'h1D555555,
@@ -70,8 +71,8 @@ module spi_slave (
     reg        ovr_sticky = 1'b0;
     reg        adc_lost = 1'b0;
 
-    // Step 2: TX, I2S and ADC initialization are not implemented.
-    wire [31:0] status = {26'd0, adc_lost, 3'b000, ovr_sticky, clk_ok};
+    // Step 3: RX DDC and I2S running; TX and ADC SPI init not yet implemented.
+    wire [31:0] status = {26'd0, adc_lost, 1'b0, i2s_running, 1'b0, ovr_sticky, clk_ok};
 
     reg [31:0] read_mux;
     always @(*) begin
