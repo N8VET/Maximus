@@ -6,7 +6,9 @@
         <efx:timing_model name="I4"/>
     </efx:device_info>
     <efx:design_info def_veri_version="verilog_2k" def_vhdl_version="vhdl_2008" unified_flow="false" partition_interface_allowed_off_perimeter="true" msg_config_enabled="true">
-        <efx:top_module name="FPGA"/>
+        <efx:top_module name="maximus_ddc_top"/>
+        <efx:design_file name="src/spi_slave.v" version="default" library="default"/>
+        <efx:design_file name="src/maximus_ddc_top.v" version="default" library="default"/>
         <efx:top_vhdl_arch name=""/>
         <efx:msg_config name=""/>
         <efx:partition_definitions name=""/>
@@ -14,9 +16,10 @@
         <efx:user_hook name=""/>
     </efx:design_info>
     <efx:interface_info>
-        <efx:default_peri_file name=""/>
+        <efx:default_peri_file name="FPGA.peri.xml"/>
     </efx:interface_info>
     <efx:constraint_info>
+        <efx:sdc_file name="constraints/maximus_ddc.sdc"/>
         <efx:inter_file name=""/>
     </efx:constraint_info>
     <efx:sim_info/>
@@ -68,7 +71,7 @@
         <efx:param name="placer_effort_level" value="2" value_type="e_option"/>
         <efx:param name="max_threads" value="-1" value_type="e_integer"/>
         <efx:param name="print_critical_path" value="10" value_type="e_integer"/>
-        <efx:param name="terminate_on_read_sdc_error" value="off" value_type="e_option"/>
+        <efx:param name="terminate_on_read_sdc_error" value="on" value_type="e_option"/>
     </efx:place_and_route>
     <efx:bitstream_generation tool_name="efx_pgm">
         <efx:param name="mode" value="active" value_type="e_string"/>
